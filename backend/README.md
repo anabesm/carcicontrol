@@ -92,19 +92,21 @@ credenciais/sessão inválidas, `403` para falta de permissão e `409` para e-ma
 cadastrado. O logout bem-sucedido responde `204`. O cliente deve conservar o
 cookie recebido e fazer as requisições pela mesma origem da aplicação.
 
-### Administrador de demonstração
+### Administrador inicial
 
-Defina `DEMO_ADMIN_NAME`, `DEMO_ADMIN_EMAIL` e `DEMO_ADMIN_PASSWORD` no `.env` local.
-Depois de aplicar as migrations, execute explicitamente:
+Para uma instalação operacional, defina `ADMIN_NAME`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD` e `OD_MAX_POSSIVEL` com o limite do medidor em mg/L. Depois
+de aplicar as migrations, execute:
 
 ```powershell
-npm run db:seed:demo
+npm run build
+npm run db:bootstrap
 ```
 
-O comando cria somente a conta inicial de administrador. Se o administrador já
-existir, preserva seus dados, situação e senha. Se o e-mail pertencer a um
-funcionário, recusa a criação sem alterar seu perfil. Não há seed automático na
-inicialização da API, nem recuperação de senha ou edição de usuários nesta versão.
+O bootstrap cria a conta inicial de administrador e cadastra oxigênio dissolvido.
+Uma execução posterior preserva contas e parâmetros existentes. Se o e-mail
+pertencer a um funcionário, o bootstrap recusa a criação. Defina a faixa ideal
+em **Parâmetros** usando os valores acordados para a operação.
 
 ### Testes de integração
 
@@ -157,7 +159,6 @@ Exemplo de abertura de ciclo:
 {
   "dataInicio": "2026-10-28",
   "qtdLarvasInicial": 120000,
-  "fornecedorLarvas": "Fornecedor de demonstração",
   "previsaoDespesca": "2027-02-28"
 }
 ```
@@ -176,8 +177,7 @@ não passem pela API. Várias solicitações simultâneas produzem uma única ab
 as demais recebem `409`. Falhas na gravação desfazem a alteração de ocupação.
 
 IDs inválidos retornam `400`; viveiros inexistentes, `404`; ausência de sessão,
-`401`; e operações administrativas feitas por funcionário, `403`. Edição,
-inativação e encerramento de ciclos ficam para as próximas etapas.
+`401`; e operações administrativas feitas por funcionário, `403`.
 
 ## Medições de água e alertas
 
@@ -195,28 +195,9 @@ O catálogo permite omitir `cicloId` para consultar as faixas globais. Uma faixa
 ativa específica do viveiro prevalece sobre a global. Configurações ausentes,
 ambíguas ou incoerentes impedem a gravação, com resposta `503`.
 
-Prepare os quatro parâmetros e seus exemplos explicitamente, após as migrations
-e o seed do administrador:
-
-```powershell
-npm run db:seed:medicoes
-```
-
-O seed usa o administrador ativo identificado por `DEMO_ADMIN_EMAIL`, cria apenas
-parâmetros e faixas ausentes e preserva configurações existentes. Não cria leituras
-nem alertas e não é executado automaticamente na inicialização da API.
-
-| Código      | Parâmetro           | Unidade           | Limites de entrada da demonstração | Faixa ideal de exemplo |
-| ----------- | ------------------- | ----------------- | ---------------------------------- | ---------------------- |
-| OD          | Oxigênio dissolvido | mg/L              | 0 a 30                             | 5 a 7                  |
-| TEMPERATURA | Temperatura         | °C                | -5 a 60                            | 28 a 33                |
-| SALINIDADE  | Salinidade          | ppt               | 0 a 100                            | 15 a 35                |
-| PH          | pH                  | pH (adimensional) | 0 a 14                             | 7,5 a 8,5              |
-
-Esses limites de entrada são operacionais para a demonstração. As faixas ideais
-usam exemplos do [guia de qualidade da água para cultivo de camarões da FAO](https://www.fao.org/fishery/docs/CDrom/bobp/cd1/Bobp/Publns/MISC/GUIDELINES.pdf).
-Cada exemplo é identificado por `demonstrativa: true` e descrição no catálogo;
-a marcação também acompanha a faixa aplicada e os alertas gerados.
+O cenário de validação cadastra somente oxigênio dissolvido (`OD`), em mg/L,
+com valores aceitos de 0 a 30 e faixa simulada de 5 a 7. O catálogo, o histórico
+e os alertas usam as configurações do banco em execução.
 
 Exemplo de requisição (use os IDs retornados pela API):
 
@@ -249,7 +230,7 @@ não gera alerta.
 
 O alerta preserva valor, limite violado, gravidade e instante de geração. A
 gravidade é `MEDIA` fora do ideal e `ALTA` quando ultrapassa um limite crítico
-configurado. Os exemplos iniciais têm apenas limites ideais. A medição guarda
+configurado. A faixa de validação tem apenas limites ideais. A medição guarda
 uma cópia da unidade, faixa ideal e marcação de exemplo, preservando o contexto
 mesmo após alterações futuras de configuração. As respostas do responsável
 incluem apenas ID e nome.
@@ -262,8 +243,6 @@ por `medidoEm` e ID decrescentes; alertas, por geração e ID decrescentes.
 
 O registro responde `201` com `{ "medicao": ... }` e seus alertas. Ciclo inexistente
 retorna `404`; ciclo finalizado/cancelado, `409`; ausência de sessão, `401`.
-Rotinas de horários, configuração por fase e resolução de alertas ficam para
-etapas posteriores.
 
 ## Migrations e dados existentes
 
@@ -326,11 +305,10 @@ financeiros são retornados somente ao administrador e usam os filtros de perío
 informa quando o período precisa ser reduzido. Saldo registrado não representa
 lucro líquido.
 
-## Dados fictícios e teste completo
+## Cenário de validação e testes
 
-Após preparar o administrador e os parâmetros, `npm run db:seed:cultivo` cria
-quatro viveiros `DEMO` com exemplos de cultivo ativo, venda, perda e indicadores. Não altera
-registros existentes e não executa automaticamente ao iniciar a API.
+Após aplicar as migrations e compilar, `npm run db:seed:validacao` carrega
+o cenário descrito no [README principal](../README.md#base-de-validação).
 
 `npm run test:integration` usa exclusivamente `TEST_DATABASE_URL`, cujo banco
 deve ser diferente do principal e terminar em `_test`. Os testes criam e removem
@@ -339,12 +317,13 @@ apenas seus próprios registros.
 ## Recuperação de senha e e-mail local
 
 Execute `npm run mail:start` para iniciar a caixa local Mailpit. As mensagens de
-demonstração ficam em `http://127.0.0.1:8025` e não saem para a internet.
+teste ficam em `http://127.0.0.1:8025`.
 `POST /auth/recuperar-senha` recebe um e-mail e responde genericamente, inclusive
 para endereços inexistentes. O link expira em 30 minutos, é de uso único e sua
 conclusão encerra todas as sessões anteriores.
 
-Para um serviço de e-mail real, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+Para usar a API HTTPS do Resend, defina `RESEND_API_KEY`, `MAIL_FROM` e
+`PUBLIC_APP_URL`. Para usar SMTP, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
 `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `PUBLIC_APP_URL` no ambiente. Servidores
 externos exigem TLS. Nunca publique credenciais ou use a caixa local em produção.
 O transporte utiliza [SMTP com Nodemailer](https://nodemailer.com/smtp.html).
@@ -416,8 +395,9 @@ medições e ocorrências no fuso configurado. O processo da API precisa permane
 em execução para verificar o horário a cada minuto. Ao reiniciar, recupera o
 agendamento do dia e preserva a fila.
 
-Configure a URL pública HTTPS `/whatsapp/webhook` e o token de verificação na
-Meta. O webhook valida a assinatura SHA-256 com o segredo do aplicativo.
+Configure a URL pública HTTPS `/api/whatsapp/webhook` e o token de verificação na
+Meta ao servir a interface e a API juntos. O webhook valida a assinatura
+SHA-256 com o segredo do aplicativo. Veja o [guia de publicação](../GUIA-PUBLICACAO.md).
 `ACEITO` significa aceitação pela API do provedor. `ENVIADO`, `ENTREGUE` e `LIDO`
 dependem das notificações autenticadas recebidas. Timeout fica `INCERTO` e não
 é repetido automaticamente. O banco impede duplicidade por contato e dia.

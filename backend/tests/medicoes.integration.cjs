@@ -6,13 +6,12 @@ const path = require("node:path");
 const { before, after, test } = require("node:test");
 const { PrismaClient } = require("@prisma/client");
 const { createApp } = require("../dist/app");
-const { seedDemoAdmin } = require("../dist/demo/seed-admin");
-const { seedDemoMedicoes } = require("../dist/demo/seed-medicoes");
+const { bootstrapAdmin } = require("../dist/usuarios/bootstrap-admin");
+const { seedMeasurementFixtures, measurementFixtures } = require("./helpers/measurement-fixtures.cjs");
 const { hashPassword } = require("../dist/auth/password");
 const { recordMedicao } = require("../dist/medicoes/service");
 const { validateNewMedicao } = require("../dist/medicoes/validation");
-const { demoParameters } = require("../dist/medicoes/definitions");
-const supportedCodes = demoParameters.map((parameter) => parameter.codigo);
+const supportedCodes = measurementFixtures.map((parameter) => parameter.codigo);
 require("dotenv/config");
 
 const testUrl = process.env.TEST_DATABASE_URL;
@@ -108,7 +107,7 @@ before(async () => {
   );
   await db.$connect();
   admin = (
-    await seedDemoAdmin(db, {
+    await bootstrapAdmin(db, {
       nome: "Administrador de Teste",
       email: emails[0],
       senha: password,
@@ -131,7 +130,7 @@ before(async () => {
     where: { parametro: { codigo: { in: supportedCodes } } },
     select: { id: true },
   });
-  await seedDemoMedicoes(db, admin.id);
+  await seedMeasurementFixtures(db, admin.id);
   parameters = await db.parametro.findMany({
     where: { codigo: { in: supportedCodes } },
     orderBy: { id: "asc" },
@@ -490,7 +489,7 @@ test("seed repetido preserva parâmetros e faixas e não pode ser preparado por 
     include: { faixas: true },
     orderBy: { id: "asc" },
   });
-  assert.deepEqual(await seedDemoMedicoes(db, admin.id), {
+  assert.deepEqual(await seedMeasurementFixtures(db, admin.id), {
     parametersCreated: 0,
     rangesCreated: 0,
   });
@@ -501,7 +500,7 @@ test("seed repetido preserva parâmetros e faixas e não pode ser preparado por 
   });
   assert.deepEqual(preserved, before);
   await assert.rejects(
-    seedDemoMedicoes(db, employee.id),
+    seedMeasurementFixtures(db, employee.id),
     (error) => error.status === 403,
   );
 });

@@ -23,8 +23,7 @@ const prefix = `e2e-${randomUUID()}`
 const password = `Teste-${randomUUID()}`
 const adminEmail = `${prefix}-admin@example.test`,
   employeeEmail = `${prefix}-employee@example.test`
-let api,
-  site,
+let site,
   failed = true
 const newParams = [],
   newRanges = []
@@ -32,7 +31,7 @@ function start(args, cwd, env) {
   return spawn(process.execPath, args, {
     cwd,
     env: { ...process.env, ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'inherit', 'inherit'],
     windowsHide: true,
   })
 }
@@ -60,10 +59,12 @@ try {
   execFileSync(
     process.execPath,
     [resolve(backend, 'node_modules/prisma/build/index.js'), 'migrate', 'deploy'],
-    { cwd: backend, env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe', windowsHide: true },
+    { cwd: backend, env: { ...process.env, DATABASE_URL: url }, stdio: 'inherit', windowsHide: true },
   )
   const { hashPassword } = backendRequire('./dist/auth/password')
-  const { seedDemoMedicoes } = backendRequire('./dist/demo/seed-medicoes')
+  const { measurementFixtures, seedMeasurementFixtures } = backendRequire(
+    './tests/helpers/measurement-fixtures.cjs',
+  )
   const hash = await hashPassword(password)
   const admin = await db.usuario.create({
     data: { nome: 'Administrador E2E', email: adminEmail, senha: hash, perfil: 'ADMINISTRADOR' },
@@ -79,17 +80,25 @@ try {
   })
   const oldParams = await db.parametro.findMany({ select: { id: true } }),
     oldRanges = await db.faixaParametro.findMany({ select: { id: true } })
-  await seedDemoMedicoes(db, admin.id)
+  await seedMeasurementFixtures(db, admin.id, measurementFixtures.slice(0, 1))
   for (const p of await db.parametro.findMany({ select: { id: true } }))
     if (!oldParams.some((old) => old.id === p.id)) newParams.push(p.id)
   for (const r of await db.faixaParametro.findMany({ select: { id: true } }))
     if (!oldRanges.some((old) => old.id === r.id)) newRanges.push(r.id)
-  api = start([resolve(backend, 'dist/server.js')], backend, {
+  execFileSync(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), 'build'], {
+    cwd: frontend,
+    stdio: 'inherit',
+    windowsHide: true,
+    env: { ...process.env, NODE_ENV: 'production', VITE_API_BASE_URL: '/api' },
+  })
+  site = start([resolve(backend, 'dist/server.js')], backend, {
     DATABASE_URL: url,
     HOST: '127.0.0.1',
-    PORT: '3001',
+    PORT: '4173',
     NODE_ENV: 'test',
+    FRONTEND_DIST_DIR: resolve(frontend, 'dist'),
     PUBLIC_APP_URL: 'http://127.0.0.1:4173',
+    RESEND_API_KEY: '',
     SMTP_HOST: '127.0.0.1',
     SMTP_PORT: '1025',
     SMTP_SECURE: 'false',
@@ -100,39 +109,24 @@ try {
     WHATSAPP_APP_SECRET: '',
     WHATSAPP_VERIFY_TOKEN: '',
   })
-  await waitFor('http://127.0.0.1:3001/health', api)
-  execFileSync(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), 'build'], {
-    cwd: frontend,
-    stdio: 'pipe',
-    windowsHide: true,
-    env: { ...process.env, NODE_ENV: 'production' },
-  })
-  site = start(
-    [
-      resolve(frontend, 'node_modules/vite/bin/vite.js'),
-      'preview',
-      '--host',
-      '127.0.0.1',
-      '--port',
-      '4173',
-      '--strictPort',
-    ],
-    frontend,
-    { API_PROXY_TARGET: 'http://127.0.0.1:3001' },
-  )
-  await waitFor('http://127.0.0.1:4173', site)
+  await waitFor('http://127.0.0.1:4173/api/health', site)
   const { default: cypress } = await import('cypress')
   const result = await cypress.run({
     project: frontend,
     spec: process.env.E2E_SPEC || 'cypress/e2e/*.cy.ts',
     browser: process.env.E2E_BROWSER || 'electron',
     config: { baseUrl: 'http://127.0.0.1:4173', video: false },
-    env: { admin: adminEmail, employee: employeeEmail, password, prefix },
+    env: {
+      admin: adminEmail,
+      employee: employeeEmail,
+      password,
+      prefix,
+      captureLayout: process.env.E2E_SCREENSHOTS === '1',
+    },
   })
   failed = 'failures' in result || result.totalFailed > 0
 } finally {
   await stop(site)
-  await stop(api)
   const ponds = await db.viveiro.findMany({
     where: { identificador: { startsWith: prefix } },
     select: { id: true },

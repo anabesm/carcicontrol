@@ -10,12 +10,12 @@ npm run dev
 ```
 
 Abra `http://127.0.0.1:5173`. Inicie também o backend na porta `3000`.
-Use a conta preparada pelo seed explícito de demonstração do backend.
-As credenciais são as configuradas no `.env` local do backend; não há cadastro público.
+Use a conta preparada pelo [cenário de validação](../README.md#base-de-validação)
+ou pelo bootstrap do backend. As senhas de validação ficam no `.env` local do backend.
 
 O administrador pode consultar e cadastrar funcionários e viveiros, além de abrir
 ciclos de cultivo. O funcionário pode consultar os viveiros, o ciclo ativo e o
-histórico. Os demais módulos serão integrados nas próximas etapas.
+histórico e registrar medições.
 
 Em Viveiros, use Novo viveiro para cadastrar uma área. O cadastro usa m² para a
 área e metros para a profundidade média, aceitando ponto ou vírgula como separador
@@ -81,16 +81,17 @@ npm run test:e2e:full
 ```
 
 Prepare o PostgreSQL e `backend/.env` com `TEST_DATABASE_URL` apontando para um
-banco separado terminado em `_test`. O comando inicia API de testes na porta
-3001 e frontend na porta 4173, usa contas temporárias, executa os cenários e
-encerra os serviços que iniciou. Não use essas portas em outro processo durante
-o teste. O banco principal e as contas existentes são preservados.
+banco separado terminado em `_test`. O comando compila a interface e a serve
+junto da API de testes na porta 4173, usa contas temporárias, executa os cenários e
+encerra o servidor que iniciou. Deixe essa porta livre durante o teste.
+Para salvar capturas de todas as telas verificadas em desktop e celular,
+defina `E2E_SCREENSHOTS=1` antes da execução.
 
-Para incluir o cenário de recuperação por e-mail, inicie também `npm run
-mail:start` na pasta `backend`. A execução E2E força o uso do SMTP local e
-desabilita as credenciais de WhatsApp, sem realizar envios externos.
+Antes de rodar a suíte completa, inicie também `npm run mail:start` na pasta
+`backend`. Os testes de e-mail usam a caixa SMTP local. O cenário de WhatsApp
+verifica a prévia com os envios desabilitados.
 
-O link Esqueci minha senha solicita recuperação por e-mail. Na demonstração,
+O link Esqueci minha senha solicita recuperação por e-mail. Para testar localmente,
 inicie `npm run mail:start` na pasta `backend` e consulte a mensagem em
 `http://127.0.0.1:8025`. O link recebido abre a definição de nova senha e deixa
 de funcionar após seu uso ou expiração.

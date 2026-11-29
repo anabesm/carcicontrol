@@ -7,7 +7,7 @@ const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
 const { createApp } = require("../dist/app");
 const { hashPassword } = require("../dist/auth/password");
-const { seedDemoMedicoes } = require("../dist/demo/seed-medicoes");
+const { seedMeasurementFixtures } = require("./helpers/measurement-fixtures.cjs");
 require("dotenv/config");
 const testUrl = process.env.TEST_DATABASE_URL;
 if (!testUrl || !new URL(testUrl).pathname.endsWith("_test"))
@@ -155,7 +155,7 @@ before(async () => {
   });
   const oldParams = await db.parametro.findMany({ select: { id: true } });
   const oldRanges = await db.faixaParametro.findMany({ select: { id: true } });
-  await seedDemoMedicoes(db, admin.id);
+  await seedMeasurementFixtures(db, admin.id);
   for (const p of await db.parametro.findMany({ select: { id: true } }))
     if (!oldParams.some((old) => old.id === p.id)) paramIds.push(p.id);
   for (const r of await db.faixaParametro.findMany({ select: { id: true } }))

@@ -8,7 +8,7 @@ const { PrismaClient } = require("@prisma/client");
 const { createApp } = require("../dist/app.js");
 const { hashPassword, verifyPassword } = require("../dist/auth/password.js");
 const { hashSessionToken } = require("../dist/auth/session.js");
-const { seedDemoAdmin } = require("../dist/demo/seed-admin.js");
+const { bootstrapAdmin } = require("../dist/usuarios/bootstrap-admin.js");
 require("dotenv/config");
 
 const testUrl = process.env.TEST_DATABASE_URL;
@@ -70,7 +70,7 @@ before(async () => {
     stdio: "pipe", windowsHide: true,
   });
   await db.$connect();
-  const result = await seedDemoAdmin(db, { nome: "Administrador Teste", email: email("admin"), senha: password });
+  const result = await bootstrapAdmin(db, { nome: "Administrador Teste", email: email("admin"), senha: password });
   admin = result.usuario;
   employee = await db.usuario.create({
     data: {
@@ -236,14 +236,14 @@ test("logout remove a sessão e impede reutilizar o cookie anterior", async () =
 
 test("seed repetido preserva o administrador e não promove funcionário existente", async () => {
   const before = await db.usuario.findUniqueOrThrow({ where: { id: admin.id } });
-  const repeated = await seedDemoAdmin(db, {
+  const repeated = await bootstrapAdmin(db, {
     nome: "Nome alterado", email: admin.email, senha: "Outra senha de teste",
   });
   assert.equal(repeated.created, false);
   const preserved = await db.usuario.findUniqueOrThrow({ where: { id: admin.id } });
   assert.equal(preserved.nome, before.nome);
   assert.equal(preserved.senha, before.senha);
-  await assert.rejects(seedDemoAdmin(db, {
+  await assert.rejects(bootstrapAdmin(db, {
     nome: "Não promover", email: employee.email, senha: password,
   }), /funcionário/);
   assert.equal((await db.usuario.findUniqueOrThrow({ where: { id: employee.id } })).perfil, "FUNCIONARIO");

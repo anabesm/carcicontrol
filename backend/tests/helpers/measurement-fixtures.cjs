@@ -1,8 +1,14 @@
-import type { PrismaClient } from "@prisma/client";
-import { HttpError } from "../lib/http-error";
-import { demoParameters } from "../medicoes/definitions";
+const { HttpError } = require("../../dist/lib/http-error");
+const { oxygenParameter } = require("../../dist/medicoes/definitions");
 
-export async function seedDemoMedicoes(db: PrismaClient, adminId: number) {
+const measurementFixtures = [
+  { ...oxygenParameter, maxPossivel: 30, minIdeal: 5, maxIdeal: 7 },
+  { codigo: "TEMPERATURA", nome: "Temperatura", unidadePadrao: "°C", minPossivel: -5, maxPossivel: 60, minIdeal: 28, maxIdeal: 33 },
+  { codigo: "SALINIDADE", nome: "Salinidade", unidadePadrao: "ppt", minPossivel: 0, maxPossivel: 100, minIdeal: 15, maxIdeal: 35 },
+  { codigo: "PH", nome: "pH", unidadePadrao: "pH", minPossivel: 0, maxPossivel: 14, minIdeal: 7.5, maxIdeal: 8.5 },
+];
+
+async function seedMeasurementFixtures(db, adminId, definitions = measurementFixtures) {
   return db.$transaction(async (tx) => {
     const admin = await tx.usuario.findFirst({
       where: { id: adminId, perfil: "ADMINISTRADOR", status: "ATIVO" },
@@ -15,7 +21,7 @@ export async function seedDemoMedicoes(db: PrismaClient, adminId: number) {
       );
     let parametersCreated = 0;
     let rangesCreated = 0;
-    for (const definition of demoParameters) {
+    for (const definition of definitions) {
       let parameter = await tx.parametro.findUnique({ where: { codigo: definition.codigo } });
       if (!parameter) {
         parameter = await tx.parametro.create({
@@ -62,3 +68,5 @@ export async function seedDemoMedicoes(db: PrismaClient, adminId: number) {
     return { parametersCreated, rangesCreated };
   });
 }
+
+module.exports = { measurementFixtures, seedMeasurementFixtures };

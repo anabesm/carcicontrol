@@ -6,7 +6,7 @@ const path = require("node:path");
 const { before, after, test } = require("node:test");
 const { PrismaClient } = require("@prisma/client");
 const { createApp } = require("../dist/app.js");
-const { seedDemoAdmin } = require("../dist/demo/seed-admin.js");
+const { bootstrapAdmin } = require("../dist/usuarios/bootstrap-admin.js");
 const { hashPassword } = require("../dist/auth/password.js");
 const { openCycle } = require("../dist/viveiros/service.js");
 const { validateNewCycle } = require("../dist/viveiros/validation.js");
@@ -77,7 +77,7 @@ before(async () => {
     stdio: "pipe", windowsHide: true,
   });
   await db.$connect();
-  admin = (await seedDemoAdmin(db, { nome: "Administrador de Teste", email: fixtureEmails[0], senha: password })).usuario;
+  admin = (await bootstrapAdmin(db, { nome: "Administrador de Teste", email: fixtureEmails[0], senha: password })).usuario;
   await db.usuario.create({ data: {
     nome: "Funcionário de Teste", email: fixtureEmails[1], senha: await hashPassword(password),
     perfil: "FUNCIONARIO", criadoPor: admin.id,

@@ -5,6 +5,25 @@ export interface ResetMessage {
   url: string;
 }
 export async function sendResetEmail(message: ResetMessage) {
+  const subject = "Redefinição de senha do CarciControl";
+  const text = `Use o link abaixo para definir uma nova senha. O link expira em 30 minutos e pode ser usado uma única vez.\n\n${message.url}\n\nSe você não solicitou a alteração, ignore esta mensagem.`;
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (resendKey) {
+    const from = process.env.MAIL_FROM?.trim();
+    if (!from) throw new Error("Defina MAIL_FROM para enviar e-mail via Resend.");
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to: [message.email], subject, text }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Resend retornou HTTP ${response.status}.`);
+    return;
+  }
+
   const host = process.env.SMTP_HOST ?? "127.0.0.1";
   const local = ["localhost", "127.0.0.1", "::1", "mailpit"].includes(host);
   const port = Number(process.env.SMTP_PORT ?? (local ? 1025 : 587));
@@ -32,8 +51,8 @@ export async function sendResetEmail(message: ResetMessage) {
     await transport.sendMail({
       from: process.env.SMTP_FROM ?? "CarciControl <acesso@carcicontrol.local>",
       to: message.email,
-      subject: "Redefinição de senha do CarciControl",
-      text: `Use o link abaixo para definir uma nova senha. O link expira em 30 minutos e pode ser usado uma única vez.\n\n${message.url}\n\nSe você não solicitou a alteração, ignore esta mensagem.`,
+      subject,
+      text,
     });
   } finally {
     transport.close();

@@ -1,8 +1,8 @@
-function field(label: string, value: string) {
+function field(label: string, value: string, log = true) {
   return cy
     .contains('label', label)
     .invoke('attr', 'for')
-    .then((id) => cy.get(`#${id}`).clear().type(value))
+    .then((id) => cy.get(`#${id}`).clear().type(value, { log }))
 }
 function login() {
   return cy.env<{ admin: string; password: string }>(['admin', 'password']).then((credentials) =>
@@ -35,6 +35,86 @@ function createCycle() {
     })
 }
 describe('Configurações e complementos do cultivo', () => {
+  it('entra pelo formulário, recupera a conexão e abre ajuda e página desconhecida', () => {
+    cy.visit('/viveiros')
+    cy.location('pathname').should('equal', '/login')
+    cy.contains('h1', 'Acesse sua conta').should('be.visible')
+    cy.env<{ admin: string; password: string }>(['admin', 'password']).then(({ admin, password }) => {
+      field('E-mail', admin, false)
+      field('Senha', password, false)
+      cy.contains('button', 'Entrar').click()
+    })
+    cy.location('pathname').should('equal', '/viveiros')
+    cy.get('a[aria-label="Abrir ajuda e navegação"]').click()
+    cy.contains('h1', 'Ajuda e navegação').should('be.visible')
+    cy.visit('/pagina-inexistente')
+    cy.contains('h1', 'Página não encontrada').should('be.visible')
+    cy.contains('button', 'Sair').click()
+    cy.location('pathname').should('equal', '/login')
+    cy.visit('/conexao?redirect=%2Fviveiros')
+    cy.contains('h1', 'Vamos verificar a conexão').should('be.visible')
+    cy.contains('button', 'Tentar novamente').click()
+    cy.location('pathname').should('equal', '/login')
+  })
+
+  it('cadastra e edita viveiro, abre um ciclo e registra oxigênio como funcionário', () => {
+    login()
+    cy.env<{ prefix: string; employee: string; password: string }>(['prefix', 'employee', 'password']).then(
+      ({ prefix, employee, password }) => {
+        const identifier = `${prefix}-oxigenio`
+        cy.visit('/viveiros/novo')
+        field('Nome ou identificador', identifier)
+        field('Área (m²)', '6200')
+        field('Profundidade média (m)', '1,35')
+        cy.get('form button[type="submit"]').click()
+        cy.contains('h1', identifier).should('be.visible')
+        cy.location('pathname').then((detail) => {
+          cy.visit(`${detail}/editar`)
+          field('Localização', 'Área de produção')
+          cy.contains('button', 'Salvar alterações').click()
+          cy.contains('Viveiro atualizado.').should('be.visible')
+          cy.visit(`${detail}/ciclos/novo`)
+          field('Data de início', new Date(Date.now() - 86400000).toISOString().slice(0, 10))
+          field('Quantidade inicial de larvas', '120000')
+          cy.get('form button[type="submit"]').click()
+          cy.contains('h2', 'Ciclo iniciado').should('be.visible')
+
+          cy.request({
+            method: 'POST',
+            url: '/api/auth/login',
+            body: { email: employee, senha: password },
+            log: false,
+          })
+          cy.request(`/api${detail}`).then(({ body }) => {
+            const pond = body.viveiro
+            cy.visit(`/medicoes?viveiroId=${pond.id}&cicloId=${pond.cicloAtivo.id}`)
+            cy.get('select[name="parametroId"]').select('Oxigênio dissolvido (mg/L)')
+            field('Valor medido', '6,2')
+            cy.contains('button', 'Registrar medição').click()
+            cy.contains('Medição registrada').should('be.visible')
+          })
+          cy.visit('/funcionarios/novo')
+          cy.location('pathname').should('equal', '/acesso-negado')
+          cy.contains('Acesso restrito').should('be.visible')
+        })
+      },
+    )
+  })
+
+  it('cadastra funcionário pelo formulário e encontra o cadastro na lista', () => {
+    login()
+    cy.env<{ prefix: string; password: string }>(['prefix', 'password']).then(({ prefix, password }) => {
+      cy.visit('/funcionarios/novo')
+      field('Nome completo', 'Operador de campo')
+      field('E-mail', `${prefix}-operador@example.test`)
+      field('Senha inicial', password, false)
+      field('Confirmar senha', password, false)
+      cy.get('form button[type="submit"]').click()
+      cy.contains('a', 'Ver funcionários').click()
+      cy.contains('Operador de campo').should('be.visible')
+    })
+  })
+
   it('configura fase e horário e resolve uma anomalia preservando o histórico', () => {
     login()
     createCycle().then(({ pond, cycle }) => {
@@ -222,33 +302,35 @@ describe('Configurações e complementos do cultivo', () => {
           `/api/viveiros/${pond.id}`,
         ],
       ]
-      for (const device of ['desktop', 'celular']) {
-        cy.viewport(device === 'desktop' ? 1440 : 390, device === 'desktop' ? 1000 : 844)
-        for (const [name, route, endpoint] of pages) {
-          cy.intercept('GET', endpoint).as('pageData')
-          cy.visit(route)
-          cy.wait('@pageData').its('response.statusCode').should('equal', 200)
-          cy.get('h1').should('be.visible')
-          cy.contains('Carregando', { timeout: 10000 }).should('not.exist')
-          cy.document().then((doc) =>
-            expect(doc.documentElement.scrollWidth, `${device}: ${name}`).to.be.at.most(
-              device === 'desktop' ? 1441 : 391,
-            ),
-          )
-          cy.screenshot(`${device}-${name}`, { capture: 'viewport' })
+      cy.env<{ captureLayout?: boolean }>(['captureLayout']).then(({ captureLayout }) => {
+        for (const device of ['desktop', 'celular']) {
+          cy.viewport(device === 'desktop' ? 1440 : 390, device === 'desktop' ? 1000 : 844)
+          for (const [name, route, endpoint] of pages) {
+            cy.intercept('GET', endpoint).as('pageData')
+            cy.visit(route)
+            cy.wait('@pageData').its('response.statusCode').should('equal', 200)
+            cy.get('h1').should('be.visible')
+            cy.contains('Carregando', { timeout: 10000 }).should('not.exist')
+            cy.document().then((doc) =>
+              expect(doc.documentElement.scrollWidth, `${device}: ${name}`).to.be.at.most(
+                device === 'desktop' ? 1441 : 391,
+              ),
+            )
+            if (captureLayout) cy.screenshot(`${device}-${name}`, { capture: 'viewport' })
+          }
         }
-      }
-      cy.contains('.mobile-nav button', 'Mais').click()
-      cy.get('#more-navigation')
-        .should('be.visible')
-        .within(() => {
-          cy.contains('a', 'Relatórios').click()
-        })
-      cy.location('pathname').should('equal', '/relatorios')
-      cy.get('#more-navigation').should('not.be.visible')
-      cy.contains('.mobile-nav button', 'Mais').click()
-      cy.screenshot('celular-menu', { capture: 'viewport' })
-      cy.get('[aria-label="Fechar menu"]').click()
+        cy.contains('.mobile-nav button', 'Mais').click()
+        cy.get('#more-navigation')
+          .should('be.visible')
+          .within(() => {
+            cy.contains('a', 'Relatórios').click()
+          })
+        cy.location('pathname').should('equal', '/relatorios')
+        cy.get('#more-navigation').should('not.be.visible')
+        cy.contains('.mobile-nav button', 'Mais').click()
+        if (captureLayout) cy.screenshot('celular-menu', { capture: 'viewport' })
+        cy.get('[aria-label="Fechar menu"]').click()
+      })
     })
   })
 })

@@ -88,7 +88,7 @@ export async function requestRecovery(
         .deleteMany({ where: { tokenHash: hash } })
         .catch(() => undefined);
       console.error(
-        "Não foi possível entregar uma mensagem de recuperação. Verifique o serviço SMTP.",
+        "Não foi possível entregar uma mensagem de recuperação. Verifique o provedor de e-mail.",
       );
     });
   });

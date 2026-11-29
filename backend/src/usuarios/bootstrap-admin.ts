@@ -6,7 +6,7 @@ import { usuarioPublicoSelect } from "../usuarios/usuario";
 import type { UsuarioPublico } from "../usuarios/usuario";
 import { validateNewUser } from "../usuarios/validation";
 
-export async function seedDemoAdmin(db: PrismaClient, values: unknown) {
+export async function bootstrapAdmin(db: PrismaClient, values: unknown) {
   const input = validateNewUser(values);
   const existing = await db.usuario.findFirst({
     where: { email: { equals: input.email, mode: "insensitive" } },
