@@ -88,7 +88,7 @@ onMounted(async () => {
         }}
       </option>
       <option v-for="cycle in cycles" :key="cycle.id" :value="String(cycle.id)">
-        #{{ cycle.id }} — {{ cycle.status === 'ATIVO' ? 'Ativo' : 'Encerrado' }}
+        #{{ cycle.id }} ({{ cycle.status === 'ATIVO' ? 'Ativo' : 'Encerrado' }})
       </option>
     </BaseSelect>
   </div>

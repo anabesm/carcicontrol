@@ -154,23 +154,25 @@ const { viveiro, loading, errorMessage, notFound, load } = useViveiro(() => prop
             <td data-label="Situação"><StatusBadge v-bind="cycleStates[cycle.status]" /></td>
             <td data-label="Início">{{ formatDate(cycle.dataInicio) }}</td>
             <td data-label="Encerramento">
-              {{
-                cycle.dataEncerramento
-                  ? formatDate(cycle.dataEncerramento)
-                  : cycle.status === 'ATIVO'
-                    ? 'Em andamento'
-                    : 'Não informado'
-              }}
-              <details v-if="cycle.motivoEncerramento">
-                <summary>
-                  {{ cycle.motivoEncerramento === 'VENDA' ? 'Venda / despesca' : 'Perda total' }}
-                </summary>
-                <p>Peso final: {{ cycle.pesoFinal }} kg</p>
-                <p v-if="cycle.quantidadeFinal != null">
-                  Quantidade final: {{ cycle.quantidadeFinal }}
-                </p>
-                <p>{{ cycle.observacaoEncerramento }}</p>
-              </details>
+              <div>
+                {{
+                  cycle.dataEncerramento
+                    ? formatDate(cycle.dataEncerramento)
+                    : cycle.status === 'ATIVO'
+                      ? 'Em andamento'
+                      : 'Não informado'
+                }}
+                <details v-if="cycle.motivoEncerramento">
+                  <summary>
+                    {{ cycle.motivoEncerramento === 'VENDA' ? 'Venda / despesca' : 'Perda total' }}
+                  </summary>
+                  <p>Peso final: {{ cycle.pesoFinal }} kg</p>
+                  <p v-if="cycle.quantidadeFinal != null">
+                    Quantidade final: {{ cycle.quantidadeFinal }}
+                  </p>
+                  <p>{{ cycle.observacaoEncerramento }}</p>
+                </details>
+              </div>
             </td>
             <td data-label="Larvas iniciais">{{ formatMeasure(cycle.qtdLarvasInicial) }}</td>
             <td>

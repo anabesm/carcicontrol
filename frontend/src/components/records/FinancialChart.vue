@@ -87,9 +87,9 @@ const compact = (value: number) =>
           </thead>
           <tbody>
             <tr v-for="row in points" :key="row.dia">
-              <td>{{ row.dia }}</td>
-              <td>{{ currency(row.receitas) }}</td>
-              <td>{{ currency(row.despesas) }}</td>
+              <td :data-label="monthly ? 'Mês' : 'Dia'">{{ row.dia }}</td>
+              <td data-label="Receitas">{{ currency(row.receitas) }}</td>
+              <td data-label="Despesas">{{ currency(row.despesas) }}</td>
             </tr>
           </tbody>
         </table>

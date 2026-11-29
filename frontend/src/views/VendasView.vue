@@ -77,18 +77,20 @@ async function changePage(delta: number) {
         </thead>
         <tbody>
           <tr v-for="row in data.vendas" :key="row.id">
-            <td>{{ dateTime(row.data) }}</td>
-            <td>{{ row.viveiro.identificador }} / #{{ row.cicloId }}</td>
-            <td>
+            <td data-label="Data/hora">{{ dateTime(row.data) }}</td>
+            <td data-label="Viveiro / ciclo">
+              {{ row.viveiro.identificador }} / #{{ row.cicloId }}
+            </td>
+            <td data-label="Comprador" class="record-details-cell">
               <details>
                 <summary>{{ row.compradorNome }}</summary>
                 <p>Biometria: {{ row.biometria || 'Não informada' }}</p>
                 <p>{{ row.observacao }}</p>
               </details>
             </td>
-            <td>{{ row.pesoTotalKg }}</td>
-            <td>{{ currency(row.precoPorKg) }}</td>
-            <td>{{ currency(row.valorTotal) }}</td>
+            <td data-label="Peso (kg)">{{ row.pesoTotalKg }}</td>
+            <td data-label="Preço/kg">{{ currency(row.precoPorKg) }}</td>
+            <td data-label="Receita">{{ currency(row.valorTotal) }}</td>
           </tr>
         </tbody>
       </table>

@@ -299,11 +299,11 @@ function clearPending() {
           </thead>
           <tbody>
             <tr v-for="row in contacts" :key="row.id">
-              <td>{{ row.nome }}</td>
-              <td>+{{ row.telefone }}</td>
-              <td>{{ row.viveiro?.identificador || 'Todos' }}</td>
-              <td>{{ row.ativo ? 'Ativo' : 'Inativo' }}</td>
-              <td>
+              <td data-label="Nome">{{ row.nome }}</td>
+              <td data-label="Número">+{{ row.telefone }}</td>
+              <td data-label="Viveiro">{{ row.viveiro?.identificador || 'Todos' }}</td>
+              <td data-label="Situação">{{ row.ativo ? 'Ativo' : 'Inativo' }}</td>
+              <td class="record-actions-cell">
                 <div class="inline-actions">
                   <BaseButton
                     variant="secondary"
@@ -377,11 +377,15 @@ function clearPending() {
           </thead>
           <tbody>
             <tr v-for="row in deliveries" :key="row.id">
-              <td>{{ row.dia }}</td>
-              <td>{{ row.contato.nome }}<br />+{{ row.telefoneDestino }}</td>
-              <td>{{ labels[row.status] }}</td>
-              <td>{{ row.ultimoStatusEm ? dateTime(row.ultimoStatusEm) : 'Aguardando' }}</td>
-              <td>
+              <td data-label="Dia">{{ row.dia }}</td>
+              <td data-label="Destinatário">
+                <div>{{ row.contato.nome }}<br />+{{ row.telefoneDestino }}</div>
+              </td>
+              <td data-label="Situação">{{ labels[row.status] }}</td>
+              <td data-label="Último status">
+                {{ row.ultimoStatusEm ? dateTime(row.ultimoStatusEm) : 'Aguardando' }}
+              </td>
+              <td data-label="Detalhes" class="record-details-cell">
                 <details>
                   <summary>Ver resumo e resultado</summary>
                   <p class="preserve-text">{{ row.conteudo }}</p>
@@ -424,7 +428,7 @@ function clearPending() {
     @confirm="confirmSend"
     ><template v-if="pendingRetry"
       ><p>
-        {{ pendingRetry.contato.nome }} — +{{ pendingRetry.telefoneDestino }}. Resumo de
+        {{ pendingRetry.contato.nome }}: +{{ pendingRetry.telefoneDestino }}. Resumo de
         {{ pendingRetry.dia }}.
       </p></template
     ><template v-else
@@ -433,7 +437,7 @@ function clearPending() {
         o viveiro configurado em cada contato.
       </p>
       <ul class="expense-breakdown">
-        <li v-for="row in activeContacts" :key="row.id">{{ row.nome }} — +{{ row.telefone }}</li>
+        <li v-for="row in activeContacts" :key="row.id">{{ row.nome }}: +{{ row.telefone }}</li>
       </ul></template
     ></ConfirmDialog
   >

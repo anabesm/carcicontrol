@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
     id="alertas"
     aria-labelledby="measurement-alerts-heading"
   >
-    <div class="list-toolbar">
+    <div class="list-toolbar measurement-alert-toolbar">
       <h2 id="measurement-alerts-heading">Alertas</h2>
       <BaseSelect v-model="alertStatus" label="Situação dos alertas" name="statusAlerta"
         ><option value="">Todos</option>

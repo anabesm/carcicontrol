@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { apiRequest } from '@/services/api'
 import { rotinasApi, type Rotina } from '@/services/rotinas'
 import type { ParametroConfiguravel } from '@/services/faixas'
@@ -26,6 +26,7 @@ const form = reactive({
 const parameters = ref<ParametroConfiguravel[]>([])
 const routines = ref<Rotina[]>([])
 const editId = ref<number>()
+const routineForm = ref<HTMLElement>()
 const showingForm = ref(false),
   saving = ref(false),
   error = ref(''),
@@ -48,7 +49,7 @@ async function loadConfig() {
     error.value = cause instanceof Error ? cause.message : 'Não foi possível carregar os horários.'
   }
 }
-function edit(row?: Rotina) {
+async function edit(row?: Rotina) {
   editId.value = row?.id
   Object.assign(form, {
     viveiroId: row?.viveiroId ? String(row.viveiroId) : '',
@@ -61,6 +62,12 @@ function edit(row?: Rotina) {
   error.value = ''
   success.value = ''
   showingForm.value = true
+  await nextTick()
+  routineForm.value?.focus({ preventScroll: true })
+  routineForm.value?.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
 }
 async function save() {
   if (saving.value) return
@@ -116,8 +123,14 @@ onMounted(async () => {
   </div>
   <BaseAlert v-if="error" tone="error" title="Configuração de horários">{{ error }}</BaseAlert
   ><BaseAlert v-if="success" title="Alteração salva">{{ success }}</BaseAlert>
-  <section v-if="showingForm && auth.isAdmin" class="data-panel record-panel">
-    <h2>{{ editId ? 'Editar horário' : 'Novo horário' }}</h2>
+  <section
+    v-if="showingForm && auth.isAdmin"
+    ref="routineForm"
+    class="data-panel record-panel routine-form-panel"
+    tabindex="-1"
+    aria-labelledby="routine-form-heading"
+  >
+    <h2 id="routine-form-heading">{{ editId ? 'Editar horário' : 'Novo horário' }}</h2>
     <form class="form-stack" @submit.prevent="save">
       <CultivoFilter
         v-model:viveiro-id="form.viveiroId"
@@ -211,12 +224,14 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="row in data.pendencias" :key="`${row.cicloId}-${row.rotinaId}`">
-              <td>{{ row.viveiro }} / #{{ row.cicloId }}</td>
-              <td>{{ row.parametro.nome }}</td>
-              <td>
-                {{ row.horario }}<br /><small>{{ row.fuso }}</small>
+              <td data-label="Viveiro / ciclo">{{ row.viveiro }} / #{{ row.cicloId }}</td>
+              <td data-label="Parâmetro">{{ row.parametro.nome }}</td>
+              <td data-label="Horário / fuso">
+                <div>
+                  {{ row.horario }}<br /><small>{{ row.fuso }}</small>
+                </div>
               </td>
-              <td>
+              <td data-label="Situação">
                 {{
                   row.situacao === 'CONCLUIDA'
                     ? 'Registrada'
@@ -225,12 +240,14 @@ onMounted(async () => {
                       : 'Aguardando'
                 }}
               </td>
-              <td v-if="row.medicao">
-                {{ row.medicao.valor }} {{ row.medicao.unidade }}<br /><small>{{
-                  dateTime(row.medicao.medidoEm)
-                }}</small>
+              <td v-if="row.medicao" data-label="Medição">
+                <div>
+                  {{ row.medicao.valor }} {{ row.medicao.unidade }}<br /><small>{{
+                    dateTime(row.medicao.medidoEm)
+                  }}</small>
+                </div>
               </td>
-              <td v-else>
+              <td v-else class="record-actions-cell">
                 <RouterLink
                   :to="`/medicoes?viveiroId=${row.viveiroId}&cicloId=${row.cicloId}`"
                   class="text-link"
@@ -260,14 +277,16 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="row in routines" :key="row.id">
-            <td>{{ row.viveiro?.identificador || 'Todos (padrão)' }}</td>
-            <td>{{ row.parametro.nome }}</td>
-            <td>
-              {{ row.horario }}<br /><small>{{ row.fuso }}</small>
+            <td data-label="Viveiro">{{ row.viveiro?.identificador || 'Todos (padrão)' }}</td>
+            <td data-label="Parâmetro">{{ row.parametro.nome }}</td>
+            <td data-label="Horário / fuso">
+              <div>
+                {{ row.horario }}<br /><small>{{ row.fuso }}</small>
+              </div>
             </td>
-            <td>± {{ row.toleranciaMinutos }} min</td>
-            <td>{{ row.ativo ? 'Ativo' : 'Inativo' }}</td>
-            <td>
+            <td data-label="Janela">± {{ row.toleranciaMinutos }} min</td>
+            <td data-label="Situação">{{ row.ativo ? 'Ativo' : 'Inativo' }}</td>
+            <td class="record-actions-cell">
               <div class="inline-actions">
                 <BaseButton
                   size="small"

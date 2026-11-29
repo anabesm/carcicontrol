@@ -174,7 +174,7 @@ async function save() {
     @cancel="pending = null"
     @confirm="save"
     ><p>
-      <strong>{{ viveiro?.identificador }} — ciclo #{{ cicloId }}</strong>
+      <strong>{{ viveiro?.identificador }} (ciclo #{{ cicloId }})</strong>
     </p>
     <p>{{ form.motivo === 'VENDA' ? 'Venda / despesca' : 'Perda total' }}</p>
     <p v-if="form.motivo === 'VENDA'">

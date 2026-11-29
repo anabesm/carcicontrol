@@ -455,6 +455,26 @@ dd,
   gap: 12px;
   flex-wrap: wrap;
 }
+.measurement-alert-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) max-content;
+}
+.measurement-alert-toolbar > .field {
+  width: auto;
+}
+.measurement-alert-toolbar .record-count {
+  white-space: nowrap;
+}
+.records-table .inline-actions {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+.ammonia-panel > .form-stack {
+  margin-top: 24px;
+}
+.routine-form-panel {
+  scroll-margin-top: 104px;
+}
 .checkbox-field,
 .checkbox-label {
   min-height: 48px;
@@ -472,6 +492,9 @@ input[type='radio'] {
 .empty-state > p {
   font-size: 15px;
   color: var(--muted);
+}
+.metrics-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 .metrics-grid dt {
   font-size: 14px;
@@ -927,8 +950,164 @@ input[type='radio'] {
     flex: none;
     max-width: none;
   }
+  .table-scroll {
+    overflow: visible;
+  }
+  .records-table {
+    min-width: 0;
+  }
+  .records-table,
+  .records-table tbody,
+  .records-table tr,
+  .records-table td {
+    display: block;
+  }
+  .records-table thead {
+    display: none;
+  }
+  .records-table tr {
+    padding-block: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .records-table tr:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .records-table td {
+    padding: 8px 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .records-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
+    gap: 16px;
+  }
+  .records-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .records-table td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .records-table td.record-details-cell {
+    display: block;
+  }
+  .records-table .record-details-cell::before {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .records-table .record-details-cell > .button {
+    margin-top: 12px;
+  }
+  .parameter-ranges-table .range-parameter {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .records-table .record-actions-cell {
+    padding-top: 16px;
+  }
+  .records-table .inline-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .records-table .inline-actions > :only-child {
+    grid-column: 1 / -1;
+  }
+  .parameter-ranges-table .range-actions-empty {
+    display: none;
+  }
+  .record-pagination {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .record-pagination > span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+  .employee-table,
+  .employee-table tbody,
+  .employee-table tr,
+  .employee-table td,
+  .pond-history-table,
+  .pond-history-table tbody,
+  .pond-history-table tr,
+  .pond-history-table td,
+  .measurement-table,
+  .measurement-table tbody,
+  .measurement-table tr,
+  .measurement-table td {
+    display: block;
+  }
+  .employee-table,
+  .pond-history-table,
+  .measurement-table {
+    min-width: 0;
+  }
+  .employee-table thead,
+  .pond-history-table thead,
+  .measurement-table thead {
+    display: none;
+  }
+  .employee-table tr,
+  .pond-history-table tr,
+  .measurement-table tr {
+    padding: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .employee-table td,
+  .pond-history-table td,
+  .measurement-table td {
+    padding: 7px 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .employee-table td:first-child,
+  .pond-history-table td:first-child,
+  .measurement-table td:first-child {
+    padding: 0 0 12px;
+  }
+  .employee-table td[data-label],
+  .pond-history-table td[data-label],
+  .measurement-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .employee-table td[data-label]::before,
+  .pond-history-table td[data-label]::before,
+  .measurement-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .employee-table td > *,
+  .pond-history-table td > *,
+  .measurement-table td > * {
+    min-width: 0;
+  }
 }
 @media (max-width: 767px) {
+  .measurement-alert-toolbar {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .measurement-alert-toolbar h2 {
+    grid-column: 1 / -1;
+  }
+  .measurement-alert-toolbar > .field {
+    width: auto;
+    max-width: 220px;
+  }
+  .measurement-alert-toolbar .record-count {
+    align-self: end;
+    padding-bottom: 16px;
+  }
   body {
     font-size: 15px;
   }

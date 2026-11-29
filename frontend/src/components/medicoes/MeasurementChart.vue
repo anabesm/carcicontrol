@@ -69,8 +69,8 @@ const line = computed(() => props.points.map((point) => `${x(point)},${y(point.v
           </thead>
           <tbody>
             <tr v-for="point in points" :key="point.id">
-              <td>{{ dateTime(point.medidoEm) }}</td>
-              <td>{{ point.valor.toLocaleString('pt-BR') }}</td>
+              <td data-label="Data e hora">{{ dateTime(point.medidoEm) }}</td>
+              <td :data-label="`Valor (${unit})`">{{ point.valor.toLocaleString('pt-BR') }}</td>
             </tr>
           </tbody>
         </table>

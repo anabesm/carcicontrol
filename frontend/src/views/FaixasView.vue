@@ -163,12 +163,17 @@ onMounted(load)
   ><BaseAlert v-if="success" title="Alteração salva">{{ success }}</BaseAlert>
   <section
     v-if="!loading && !parameters.some((p) => p.codigo === 'NH3')"
-    class="data-panel record-panel"
+    class="data-panel record-panel ammonia-panel"
   >
-    <BaseButton variant="secondary" :disabled="saving" @click="showAmmonia = !showAmmonia"
+    <BaseButton
+      variant="secondary"
+      :disabled="saving"
+      :aria-expanded="showAmmonia"
+      aria-controls="ammonia-form"
+      @click="showAmmonia = !showAmmonia"
       >Cadastrar amônia (NH3)</BaseButton
     >
-    <form v-if="showAmmonia" class="form-stack" @submit.prevent="createAmmonia">
+    <form v-if="showAmmonia" id="ammonia-form" class="form-stack" @submit.prevent="createAmmonia">
       <h2>Amônia não ionizada (mg/L)</h2>
       <div class="form-columns">
         <BaseField
@@ -316,8 +321,8 @@ onMounted(load)
       inativas</label
     ><BaseLoading v-if="loading" />
     <p v-else-if="!visible.length" class="empty-message">Nenhuma faixa encontrada.</p>
-    <div v-else class="table-scroll">
-      <table class="records-table">
+    <div v-else class="table-scroll parameter-ranges-scroll">
+      <table class="records-table parameter-ranges-table">
         <thead>
           <tr>
             <th>Parâmetro / unidade</th>
@@ -330,21 +335,28 @@ onMounted(load)
         </thead>
         <tbody>
           <tr v-for="row in visible" :key="row.id">
-            <td>
+            <td class="range-parameter">
               {{ row.parametro.nome }}<br /><small
-                >{{ row.parametro.unidadePadrao }}{{ row.demonstrativa ? ' — Exemplo' : '' }}</small
+                >{{ row.parametro.unidadePadrao }}{{ row.demonstrativa ? ' (Exemplo)' : '' }}</small
               >
             </td>
-            <td>
-              {{ row.viveiro?.identificador || 'Todos (padrão)' }}<br /><span v-if="row.faseNome"
-                >{{ row.faseNome }}: dia {{ row.diaInicial }} a
-                {{ row.diaFinal ?? 'sem limite' }}</span
-              ><span v-else>Todas as fases</span>
+            <td data-label="Viveiro / fase">
+              <div>
+                {{ row.viveiro?.identificador || 'Todos (padrão)' }}<br /><span v-if="row.faseNome"
+                  >{{ row.faseNome }}: dia {{ row.diaInicial }} a
+                  {{ row.diaFinal ?? 'sem limite' }}</span
+                ><span v-else>Todas as fases</span>
+              </div>
             </td>
-            <td>{{ row.minIdeal }} a {{ row.maxIdeal }}</td>
-            <td>{{ row.minCritico ?? '—' }} / {{ row.maxCritico ?? '—' }}</td>
-            <td>{{ row.ativo ? 'Ativa' : 'Inativa / anterior' }}</td>
-            <td v-if="row.ativo">
+            <td data-label="Ideal">{{ row.minIdeal }} a {{ row.maxIdeal }}</td>
+            <td data-label="Crítico">
+              <template v-if="row.minCritico != null || row.maxCritico != null">
+                {{ row.minCritico ?? 'Sem mínimo' }} / {{ row.maxCritico ?? 'Sem máximo' }}
+              </template>
+              <span v-else>Não definido</span>
+            </td>
+            <td data-label="Situação">{{ row.ativo ? 'Ativa' : 'Inativa / anterior' }}</td>
+            <td v-if="row.ativo" class="record-actions-cell">
               <div class="inline-actions">
                 <BaseButton variant="secondary" size="small" :disabled="saving" @click="edit(row)"
                   >Editar</BaseButton
@@ -357,7 +369,7 @@ onMounted(load)
                 >
               </div>
             </td>
-            <td v-else></td>
+            <td v-else class="range-actions-empty"></td>
           </tr>
         </tbody>
       </table>
@@ -370,7 +382,7 @@ onMounted(load)
     @cancel="deactivating = null"
     @confirm="deactivate"
     ><p>
-      {{ deactivating?.parametro.nome }} —
+      {{ deactivating?.parametro.nome }}:
       {{ deactivating?.viveiro?.identificador || 'Todos os viveiros' }}.
     </p>
     <p>

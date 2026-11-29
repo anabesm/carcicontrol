@@ -142,8 +142,8 @@ async function changePage(delta: number) {
         </thead>
         <tbody>
           <tr v-for="row in data.custosPorCategoria" :key="row.categoria">
-            <td>{{ categories[row.categoria] }}</td>
-            <td>{{ currency(row.valor) }}</td>
+            <td data-label="Categoria">{{ categories[row.categoria] }}</td>
+            <td data-label="Valor">{{ currency(row.valor) }}</td>
           </tr>
         </tbody>
       </table>
@@ -164,7 +164,7 @@ async function changePage(delta: number) {
           </thead>
           <tbody>
             <tr v-for="row in data.ciclos" :key="row.id">
-              <td>
+              <td data-label="Viveiro / ciclo" class="record-details-cell">
                 <RouterLink :to="`/viveiros/${row.viveiroId}`" class="text-link"
                   >{{ row.viveiro }} / #{{ row.id }}</RouterLink
                 >
@@ -178,17 +178,17 @@ async function changePage(delta: number) {
                   }}
                 </p>
               </td>
-              <td>
+              <td data-label="Período" class="record-details-cell">
                 {{ formatDate(row.dataInicio) }} a
                 {{ row.dataEncerramento ? formatDate(row.dataEncerramento) : 'em andamento' }}
                 <p v-if="row.diasCultivo !== null">{{ row.diasCultivo }} dias</p>
               </td>
-              <td>
+              <td data-label="Produção" class="record-details-cell">
                 Peso: {{ value(row.pesoFinalKg, ' kg') }}
                 <p>Quantidade final: {{ value(row.quantidadeFinal) }}</p>
                 <p>Peso médio: {{ value(row.pesoMedioFinalG, ' g') }}</p>
               </td>
-              <td>
+              <td data-label="Desempenho" class="record-details-cell">
                 Sobrevivência: {{ value(row.sobrevivenciaPercentual, '%') }}
                 <p>Produtividade: {{ value(row.produtividadeKgHa, ' kg/ha') }}</p>
                 <details v-if="row.dadosFaltantes.length">
@@ -198,7 +198,7 @@ async function changePage(delta: number) {
                   </ul>
                 </details>
               </td>
-              <td>
+              <td data-label="Custos e resultado registrados" class="record-details-cell">
                 Despesas: {{ currency(row.despesasRegistradas) }}
                 <p>Receita: {{ currency(row.receitaRegistrada) }}</p>
                 <p>Saldo: {{ currency(row.saldoRegistrado) }}</p>

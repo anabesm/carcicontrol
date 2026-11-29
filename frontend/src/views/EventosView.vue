@@ -140,17 +140,19 @@ async function changePage(delta: number) {
         </thead>
         <tbody>
           <tr v-for="row in data.eventos" :key="row.id">
-            <td>{{ dateTime(row.dataHora) }}</td>
-            <td>
-              {{ row.viveiro.identificador }}<br />{{
-                row.cicloId ? `Ciclo #${row.cicloId}` : 'Sem ciclo'
-              }}
+            <td data-label="Data/hora">{{ dateTime(row.dataHora) }}</td>
+            <td data-label="Viveiro / ciclo">
+              <div>
+                {{ row.viveiro.identificador }}<br />{{
+                  row.cicloId ? `Ciclo #${row.cicloId}` : 'Sem ciclo'
+                }}
+              </div>
             </td>
-            <td>
+            <td data-label="Tipo e descrição" class="record-details-cell">
               <strong>{{ row.tipo }}</strong>
               <p class="preserve-text">{{ row.descricao }}</p>
             </td>
-            <td>{{ row.responsavel?.nome || 'Não informado' }}</td>
+            <td data-label="Responsável">{{ row.responsavel?.nome || 'Não informado' }}</td>
           </tr>
         </tbody>
       </table>

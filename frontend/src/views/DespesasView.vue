@@ -120,13 +120,13 @@ async function changePage(delta: number) {
           </thead>
           <tbody>
             <tr v-for="row in data.despesas" :key="row.id">
-              <td>{{ formatDate(row.data) }}</td>
-              <td>
+              <td data-label="Data">{{ formatDate(row.data) }}</td>
+              <td data-label="Descrição / fornecedor" class="record-details-cell">
                 <details>
                   <summary>{{ row.itens.map((item) => item.descricao).join(', ') }}</summary>
                   <ul class="expense-breakdown">
                     <li v-for="(item, index) in row.itens" :key="index">
-                      {{ categories[item.categoria] }} — {{ item.quantidade }} {{ item.unidade }} ×
+                      {{ categories[item.categoria] }}: {{ item.quantidade }} {{ item.unidade }} ×
                       {{ currency(item.valorUnit) }} = {{ currency(item.valorTotalItem) }}
                     </li>
                   </ul>
@@ -134,16 +134,20 @@ async function changePage(delta: number) {
                 </details>
                 <span>{{ row.fornecedorNome || 'Fornecedor não informado' }}</span>
               </td>
-              <td>
-                {{ row.viveiro?.identificador || 'Geral' }}<br /><span v-if="row.cicloId"
-                  >Ciclo #{{ row.cicloId }}</span
-                >
+              <td data-label="Vínculo">
+                <div>
+                  {{ row.viveiro?.identificador || 'Geral' }}<br /><span v-if="row.cicloId"
+                    >Ciclo #{{ row.cicloId }}</span
+                  >
+                </div>
               </td>
-              <td>{{ row.statusPagamento === 'PAGO' ? 'Pago' : 'Pendente' }}</td>
-              <td>
+              <td data-label="Pagamento">
+                {{ row.statusPagamento === 'PAGO' ? 'Pago' : 'Pendente' }}
+              </td>
+              <td data-label="Total">
                 <strong>{{ currency(row.valorTotal) }}</strong>
               </td>
-              <td>
+              <td class="record-actions-cell">
                 <div class="inline-actions">
                   <BaseButton
                     variant="secondary"
@@ -186,8 +190,8 @@ async function changePage(delta: number) {
     <p v-if="!audit.historico?.length" class="empty-message">Esta compra ainda não foi alterada.</p>
     <details v-for="change in audit.historico" :key="change.id" class="expense-item">
       <summary>
-        Versão {{ change.dadosAnteriores.versao }} — alterada em
-        {{ dateTime(change.criadoEm) }} pelo usuário #{{ change.usuarioId }}
+        Versão {{ change.dadosAnteriores.versao }}, alterada em {{ dateTime(change.criadoEm) }} pelo
+        usuário #{{ change.usuarioId }}
       </summary>
       <p>Fornecedor: {{ change.dadosAnteriores.fornecedorNome || 'Não informado' }}</p>
       <p>Total anterior: {{ currency(change.dadosAnteriores.valorTotal) }}</p>
