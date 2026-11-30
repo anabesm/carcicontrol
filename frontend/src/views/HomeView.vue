@@ -220,7 +220,7 @@ onMounted(refresh)
           /></RouterLink>
         </article>
       </div>
-      <div v-else class="data-panel home-empty">
+      <div v-else class="data-panel home-panel home-empty">
         <Waves :size="30" />
         <p>
           {{

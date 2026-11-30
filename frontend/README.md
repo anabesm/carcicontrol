@@ -89,7 +89,7 @@ defina `E2E_SCREENSHOTS=1` antes da execução.
 
 Antes de rodar a suíte completa, inicie também `npm run mail:start` na pasta
 `backend`. Os testes de e-mail usam a caixa SMTP local. O cenário de WhatsApp
-verifica a prévia com os envios desabilitados.
+verifica que menus, ajuda e acesso direto não expõem a integração.
 
 O link Esqueci minha senha solicita recuperação por e-mail. Para testar localmente,
 inicie `npm run mail:start` na pasta `backend` e consulte a mensagem em
@@ -102,10 +102,9 @@ versões anteriores. Relatórios reúne custos, produção e gráficos, com expo
 da página consultada em CSV. A área do povoamento e a quantidade final são
 necessárias para alguns indicadores.
 
-WhatsApp permite configurar destinatários, horário, modelo e consultar prévias e
-resultados. O envio permanece indisponível até configurar a conta da Meta no
-backend. A aplicação distingue aceitação pelo provedor de entrega e leitura
-confirmadas pelo webhook. Os segredos ficam exclusivamente no ambiente do backend.
+A integração com WhatsApp está preservada no código para uso futuro, fora das
+rotas, menus e atalhos da interface. As credenciais e o processamento de envios
+permanecem no backend.
 
 ## Aplicativo instalável
 

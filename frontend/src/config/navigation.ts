@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   ChartColumn,
   ChartNoAxesCombined,
-  MessageSquare,
 } from '@lucide/vue'
 
 export interface Section {
@@ -54,13 +53,6 @@ export const sections: Section[] = [
     name: 'Parâmetros',
     title: 'Faixas de parâmetros',
     icon: SlidersHorizontal,
-    adminOnly: true,
-  },
-  {
-    path: '/whatsapp',
-    name: 'WhatsApp',
-    title: 'Resumo pelo WhatsApp',
-    icon: MessageSquare,
     adminOnly: true,
   },
 ]

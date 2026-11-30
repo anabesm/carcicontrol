@@ -39,11 +39,13 @@ describe('Configurações e complementos do cultivo', () => {
     cy.visit('/viveiros')
     cy.location('pathname').should('equal', '/login')
     cy.contains('h1', 'Acesse sua conta').should('be.visible')
-    cy.env<{ admin: string; password: string }>(['admin', 'password']).then(({ admin, password }) => {
-      field('E-mail', admin, false)
-      field('Senha', password, false)
-      cy.contains('button', 'Entrar').click()
-    })
+    cy.env<{ admin: string; password: string }>(['admin', 'password']).then(
+      ({ admin, password }) => {
+        field('E-mail', admin, false)
+        field('Senha', password, false)
+        cy.contains('button', 'Entrar').click()
+      },
+    )
     cy.location('pathname').should('equal', '/viveiros')
     cy.get('a[aria-label="Abrir ajuda e navegação"]').click()
     cy.contains('h1', 'Ajuda e navegação').should('be.visible')
@@ -59,60 +61,64 @@ describe('Configurações e complementos do cultivo', () => {
 
   it('cadastra e edita viveiro, abre um ciclo e registra oxigênio como funcionário', () => {
     login()
-    cy.env<{ prefix: string; employee: string; password: string }>(['prefix', 'employee', 'password']).then(
-      ({ prefix, employee, password }) => {
-        const identifier = `${prefix}-oxigenio`
-        cy.visit('/viveiros/novo')
-        field('Nome ou identificador', identifier)
-        field('Área (m²)', '6200')
-        field('Profundidade média (m)', '1,35')
+    cy.env<{ prefix: string; employee: string; password: string }>([
+      'prefix',
+      'employee',
+      'password',
+    ]).then(({ prefix, employee, password }) => {
+      const identifier = `${prefix}-oxigenio`
+      cy.visit('/viveiros/novo')
+      field('Nome ou identificador', identifier)
+      field('Área (m²)', '6200')
+      field('Profundidade média (m)', '1,35')
+      cy.get('form button[type="submit"]').click()
+      cy.contains('h1', identifier).should('be.visible')
+      cy.location('pathname').then((detail) => {
+        cy.visit(`${detail}/editar`)
+        field('Localização', 'Área de produção')
+        cy.contains('button', 'Salvar alterações').click()
+        cy.contains('Viveiro atualizado.').should('be.visible')
+        cy.visit(`${detail}/ciclos/novo`)
+        field('Data de início', new Date(Date.now() - 86400000).toISOString().slice(0, 10))
+        field('Quantidade inicial de larvas', '120000')
         cy.get('form button[type="submit"]').click()
-        cy.contains('h1', identifier).should('be.visible')
-        cy.location('pathname').then((detail) => {
-          cy.visit(`${detail}/editar`)
-          field('Localização', 'Área de produção')
-          cy.contains('button', 'Salvar alterações').click()
-          cy.contains('Viveiro atualizado.').should('be.visible')
-          cy.visit(`${detail}/ciclos/novo`)
-          field('Data de início', new Date(Date.now() - 86400000).toISOString().slice(0, 10))
-          field('Quantidade inicial de larvas', '120000')
-          cy.get('form button[type="submit"]').click()
-          cy.contains('h2', 'Ciclo iniciado').should('be.visible')
+        cy.contains('h2', 'Ciclo iniciado').should('be.visible')
 
-          cy.request({
-            method: 'POST',
-            url: '/api/auth/login',
-            body: { email: employee, senha: password },
-            log: false,
-          })
-          cy.request(`/api${detail}`).then(({ body }) => {
-            const pond = body.viveiro
-            cy.visit(`/medicoes?viveiroId=${pond.id}&cicloId=${pond.cicloAtivo.id}`)
-            cy.get('select[name="parametroId"]').select('Oxigênio dissolvido (mg/L)')
-            field('Valor medido', '6,2')
-            cy.contains('button', 'Registrar medição').click()
-            cy.contains('Medição registrada').should('be.visible')
-          })
-          cy.visit('/funcionarios/novo')
-          cy.location('pathname').should('equal', '/acesso-negado')
-          cy.contains('Acesso restrito').should('be.visible')
+        cy.request({
+          method: 'POST',
+          url: '/api/auth/login',
+          body: { email: employee, senha: password },
+          log: false,
         })
-      },
-    )
+        cy.request(`/api${detail}`).then(({ body }) => {
+          const pond = body.viveiro
+          cy.visit(`/medicoes?viveiroId=${pond.id}&cicloId=${pond.cicloAtivo.id}`)
+          cy.get('select[name="parametroId"]').select('Oxigênio dissolvido (mg/L)')
+          field('Valor medido', '6,2')
+          cy.contains('button', 'Registrar medição').click()
+          cy.contains('Medição registrada').should('be.visible')
+        })
+        cy.visit('/funcionarios/novo')
+        cy.location('pathname').should('equal', '/acesso-negado')
+        cy.contains('Acesso restrito').should('be.visible')
+      })
+    })
   })
 
   it('cadastra funcionário pelo formulário e encontra o cadastro na lista', () => {
     login()
-    cy.env<{ prefix: string; password: string }>(['prefix', 'password']).then(({ prefix, password }) => {
-      cy.visit('/funcionarios/novo')
-      field('Nome completo', 'Operador de campo')
-      field('E-mail', `${prefix}-operador@example.test`)
-      field('Senha inicial', password, false)
-      field('Confirmar senha', password, false)
-      cy.get('form button[type="submit"]').click()
-      cy.contains('a', 'Ver funcionários').click()
-      cy.contains('Operador de campo').should('be.visible')
-    })
+    cy.env<{ prefix: string; password: string }>(['prefix', 'password']).then(
+      ({ prefix, password }) => {
+        cy.visit('/funcionarios/novo')
+        field('Nome completo', 'Operador de campo')
+        field('E-mail', `${prefix}-operador@example.test`)
+        field('Senha inicial', password, false)
+        field('Confirmar senha', password, false)
+        cy.get('form button[type="submit"]').click()
+        cy.contains('a', 'Ver funcionários').click()
+        cy.contains('Operador de campo').should('be.visible')
+      },
+    )
   })
 
   it('configura fase e horário e resolve uma anomalia preservando o histórico', () => {
@@ -262,21 +268,23 @@ describe('Configurações e complementos do cultivo', () => {
       },
     )
   })
-  it('mostra configuração pendente do WhatsApp e permite prévia sem mensagens reais', () => {
+  it('mantém o WhatsApp fora dos menus, da ajuda e do acesso direto', () => {
     login()
+    cy.intercept('/api/whatsapp/**').as('whatsappRequests')
+    cy.viewport(1440, 900)
+    cy.visit('/')
+    cy.get('a[href="/whatsapp"]').should('not.exist')
+    cy.visit('/ajuda')
+    cy.get('.help-shortcuts a[href="/whatsapp"]').should('not.exist')
+    cy.viewport(390, 844)
+    cy.contains('.mobile-nav button', 'Mais').click()
+    cy.get('#more-navigation').should('be.visible').and('not.contain.text', 'WhatsApp')
+    cy.get('[aria-label="Fechar menu"]').click()
     cy.visit('/whatsapp')
-    cy.contains('Integração ainda não configurada').should('be.visible')
-    cy.contains('button', 'Enviar para contatos ativos').should('be.disabled')
-    cy.contains('button', 'Gerar prévia').click()
-    cy.get('.summary-preview').should('contain.text', 'CarciControl')
-    cy.contains('button', 'Novo contato').click()
-    cy.env<{ prefix: string }>(['prefix']).then(({ prefix }) => {
-      field('Nome do contato', `${prefix} contato`)
-      field('País + DDD', `5585${String(Date.now()).slice(-9)}`)
-      cy.contains('label', 'autorizou o recebimento').find('input').check()
-      cy.contains('button', 'Salvar contato').click()
-      cy.contains('Contato salvo.').should('be.visible')
-    })
+    cy.contains('h1', 'Página não encontrada').should('be.visible')
+    cy.reload()
+    cy.contains('h1', 'Página não encontrada').should('be.visible')
+    cy.get('@whatsappRequests.all').should('have.length', 0)
   })
   it('apresenta as áreas em computador e celular sem ultrapassar a largura da página', () => {
     login()
@@ -293,7 +301,6 @@ describe('Configurações e complementos do cultivo', () => {
         ['rotina', '/rotina', '/api/rotinas/pendencias*'],
         ['parametros', '/faixas', '/api/faixas'],
         ['relatorios', '/relatorios', '/api/relatorios*'],
-        ['whatsapp', '/whatsapp', '/api/whatsapp/envios*'],
         ['detalhes', `/viveiros/${pond.id}`, `/api/viveiros/${pond.id}`],
         ['editar-viveiro', `/viveiros/${pond.id}/editar`, `/api/viveiros/${pond.id}`],
         [
